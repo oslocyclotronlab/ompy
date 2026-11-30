@@ -166,7 +166,7 @@ install_requires = [
  "cython",
  "numpy>=1.20.0",
  "pandas",
- "matplotlib",
+ "matplotlib>=3.5",  # matplotlib.colormaps registry
  "termtables",
  "pymultinest",  # needed only for multinest-runs
  "scipy",

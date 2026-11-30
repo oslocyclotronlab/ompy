@@ -209,3 +209,28 @@ def test_fill_matrix():
 #     matrix.Ex[0] += 1
 #     assert_equal(matrix.Eg, E_org)
 
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+def test_plot(scale):
+    """ Matrix.plot must work with current matplotlib (cm.get_cmap was
+    removed in matplotlib 3.9), draw empty bins white, and not modify the
+    registered default colormap. """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    values = np.arange(1., 26.).reshape(5, 5)
+    values[2, 3] = 0
+    mat = om.Matrix(values=values, Ex=np.arange(5.), Eg=np.arange(5.))
+    default = matplotlib.colormaps[plt.rcParams['image.cmap']]
+    bad_before = default.get_bad()
+
+    mesh, ax, fig = mat.plot(scale=scale)
+
+    assert mesh.get_array().mask.ravel()[2*5 + 3]  # the empty bin is masked
+    assert_equal(mesh.get_cmap().get_bad(), matplotlib.colors.to_rgba("white"))
+    # the registered default colormap is left untouched
+    assert_equal(matplotlib.colormaps[plt.rcParams['image.cmap']].get_bad(),
+                 bad_before)
+    plt.close(fig)
