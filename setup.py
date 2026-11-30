@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 from setuptools import setup, Extension, find_packages
-from pkg_resources import get_build_platform
 import numpy
 import subprocess
 import os
