@@ -3,7 +3,6 @@ import matplotlib.pyplot as plt
 import warnings
 import logging
 from contextlib import redirect_stdout
-from uncertainties import unumpy
 import os
 
 from pathlib import Path
@@ -705,10 +704,21 @@ class Extractor:
 
 
 def normalize(mat: Matrix,
-              std: Optional[Matrix]) -> Tuple[np.ndarray, np.ndarray]:
+              std: Optional[Matrix] = None
+              ) -> Tuple[np.ndarray, Optional[np.ndarray]]:
     """Matrix normalization per row taking into account the std. dev
 
-    Error propagation assuming gaussian error propagation.
+    Each Ex row is normalized to unity (-> decay probability). Uncertainties
+    are propagated to first order (Gaussian error propagation), assuming the
+    input bins are uncorrelated. For p_j = x_j / S with S = sum_k x_k,
+
+        Var(p_j) = [s_j^2 (1 - p_j)^2 + p_j^2 (sum_k s_k^2 - s_j^2)] / S^2,
+
+    which is exactly what the `uncertainties` package computes, but in
+    O(n_rows * n_cols) instead of O(n_rows * n_cols^2) time and memory.
+    (The previous `uncertainties.unumpy` implementation hung and exhausted
+    memory for realistic matrix sizes.) Rows summing to zero are left
+    unchanged.
 
     Args:
         mat (Matrix): input matrix
@@ -716,17 +726,23 @@ def normalize(mat: Matrix,
 
     Returns:
         Values of normalized matrix and normalized standard deviation
-
-
+        (None if `std` is None).
     """
-    matrix = unumpy.uarray(mat.values, std.values if std is not None else None)
+    values = np.array(mat.values, dtype=float, copy=True)
+    total = values.sum(axis=1)
+    rows = total != 0
+    S = total[rows, np.newaxis]
+    x = values[rows]
+    values[rows] = x / S
 
-    # normalize each Ex row to 1 (-> get decay probability)
-    for i, total in enumerate(matrix.sum(axis=1)):
-        if total == 0:
-            continue
-        matrix[i, :] = np.true_divide(matrix[i, :], total)
-    values = unumpy.nominal_values(matrix)
-    std = unumpy.std_devs(matrix)
+    if std is None:
+        return values, None
 
-    return values, std
+    std_out = np.array(std.values, dtype=float, copy=True)
+    p = values[rows]
+    var = std_out[rows]**2
+    var_tot = var.sum(axis=1, keepdims=True)
+    # written as a sum of non-negative terms to avoid cancellation
+    var_norm = (var * (1 - p)**2 + p**2 * (var_tot - var)) / S**2
+    std_out[rows] = np.sqrt(np.clip(var_norm, 0, None))
+    return values, std_out
