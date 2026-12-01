@@ -369,7 +369,10 @@ class Extractor:
         # create nld energy array
         Emin = matrix.Ex.min()-matrix.Eg.max()
         Emax = matrix.Ex.max()-matrix.Eg.min()
-        E_nld = np.linspace(Emin, Emax, int(np.ceil((Emax-Emin)/bin_width))+1)
+        # Emax - Emin is an integer number of bins; round (not ceil) so that
+        # floating-point noise cannot add a bin (size must match
+        # constraining_counts: Ex.size + Eg.size - 1)
+        E_nld = np.linspace(Emin, Emax, int(np.round((Emax-Emin)/bin_width))+1)
 
         if self.extend_fit_by_resolution:
             resolution = self.diagonal_resolution(matrix)
