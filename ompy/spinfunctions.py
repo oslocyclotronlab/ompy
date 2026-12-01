@@ -177,10 +177,12 @@ class SpinFunctions:
         """
         Ex = self.Ex if Ex is None else Ex
         Ex = np.atleast_1d(Ex)
-        sigma2_Sn = self.gEB05(mass, NLDa, Eshift, Ex=Sn)
+        # gEB05 returns an array (np.atleast_1d); take the scalar at Sn,
+        # otherwise y below is ragged (an error with NumPy >= 2)
+        sigma2_Sn = self.gEB05(mass, NLDa, Eshift, Ex=Sn).item()
         sigma2_EB05 = lambda Ex: self.gEB05(mass, NLDa, Eshift, Ex=Ex)  # noqa
         x = [sigma2_disc[0], Sn]
-        y = [sigma2_disc[1], sigma2_EB05(Sn)]
+        y = [sigma2_disc[1], sigma2_Sn]
         sigma2 = interp1d(x, y,
                           bounds_error=False,
                           fill_value=(sigma2_disc[1], sigma2_Sn))

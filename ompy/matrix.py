@@ -3,8 +3,8 @@ import logging
 import warnings
 import copy
 import numpy as np
+import matplotlib
 import matplotlib.pyplot as plt
-import matplotlib.cm as cm
 from matplotlib import ticker
 from pathlib import Path
 from matplotlib.colors import LogNorm, Normalize
@@ -324,7 +324,9 @@ class Matrix(AbstractArray):
         self.to_mid_bin()
 
         # Set entries of 0 to white
-        current_cmap = copy.copy(cm.get_cmap())
+        # matplotlib.cm.get_cmap was removed in matplotlib 3.9; use the
+        # colormap registry (matplotlib >= 3.5) with the default cmap
+        current_cmap = matplotlib.colormaps[plt.rcParams['image.cmap']].copy()
         current_cmap.set_bad(color='white')
         kwargs.setdefault('cmap', current_cmap)
         mask = np.isnan(self.values) | (self.values == 0)

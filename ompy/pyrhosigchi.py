@@ -32,8 +32,13 @@ def find_limits(mat: Matrix, Ex_min: float, Ex_max: float, Eg_min: float
 
 
 def normalize(mat: np.ndarray, std: np.ndarray, imin: int, imax: int,
-              igmin: int, igmax: Sequence[int]) -> Tuple[Matrix, Matrix]:
+              igmin: int, igmax: Sequence[int]) -> Tuple[np.ndarray, np.ndarray]:
     """ Normalize a matrix to 1 for each excitation bin within the limits.
+
+    As in the Fortran rhosigchi, the uncertainties are scaled by the same
+    row sum, sFgN = sFg / sum(Fg), without a correlation term. Rows with a
+    non-positive sum are left as zeros.
+
     Args:
         mat: Matrix with data points.
         std: Uncertanty matrix.
@@ -46,16 +51,12 @@ def normalize(mat: np.ndarray, std: np.ndarray, imin: int, imax: int,
     """
     res, err = np.zeros(mat.shape), np.zeros(std.shape)
     for i in range(imin, imax):
-        norm = np.sum(mat[i, igmin:igmax[i]], keepdims=True)
+        norm = np.sum(mat[i, igmin:igmax[i]])
+        if norm <= 0:
+            continue
         res[i, igmin:igmax[i]] = mat[i, igmin:igmax[i]]/norm
-        err[i, igmin:igmax[i]] = (std[i, igmin:igmax[i]] *
-                                  (1 - res[i, igmin:igmax[i]])/norm)**2
-        for j in range(igmin, igmax[i]):
-            for k in range(igmin, igmax[i]):
-                if k == j:
-                    continue
-                err[i, j] = (std[i, k]*res[i, j]/norm)**2
-    return res, std
+        err[i, igmin:igmax[i]] = std[i, igmin:igmax[i]]/norm
+    return res, err
 
 
 def normalize_array(mat: np.ndarray, imin: int, imax: int, igmin: int,
@@ -73,7 +74,9 @@ def normalize_array(mat: np.ndarray, imin: int, imax: int, igmin: int,
     """
     res = np.zeros(mat.shape)
     for i in range(imin, imax):
-        norm = np.sum(mat[i, igmin:igmax[i]], keepdims=True)
+        norm = np.sum(mat[i, igmin:igmax[i]])
+        if norm <= 0:
+            continue
         res[i, igmin:igmax[i]] = mat[i, igmin:igmax[i]]/norm
     return res
 

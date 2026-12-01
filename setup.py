@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 from setuptools import setup, Extension, find_packages
-from pkg_resources import get_build_platform
 import numpy
 import subprocess
 import os
@@ -167,7 +166,7 @@ install_requires = [
  "cython",
  "numpy>=1.20.0",
  "pandas",
- "matplotlib",
+ "matplotlib>=3.5",  # matplotlib.colormaps registry
  "termtables",
  "pymultinest",  # needed only for multinest-runs
  "scipy",
